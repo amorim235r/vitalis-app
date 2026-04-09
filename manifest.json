@@ -1,0 +1,17 @@
+{
+  "name": "Vitalis App",
+  "short_name": "Vitalis",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0F1014",
+  "theme_color": "#0F1014",
+  "description": "Aplicativo de Lembretes e Saúde",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Vitalis App</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0F1014">
+    <link rel="apple-touch-icon" href="icon.svg">
+</head>
+<body>
+    <div class="app-container">
+        
+        <!-- Tela de Login -->
+        <div id="login-screen" class="login-container">
+            <div class="login-logo">
+                <div class="avatar-large" style="margin-bottom: 24px;"></div>
+                <h2>Vitalis</h2>
+                <p>O seu app de saúde</p>
+            </div>
+            
+            <form class="login-form" id="login-form" onsubmit="event.preventDefault(); handleAuth()">
+                <input type="email" id="auth-email" placeholder="E-mail" required autocomplete="off" />
+                <input type="password" id="auth-password" placeholder="Senha" required minlength="4" />
+                
+                <button type="submit" class="btn-auth" id="btn-login-submit">Acessar Conta</button>
+                <div class="auth-toggle" onclick="toggleAuthMode()">Não tem conta? Cadastre-se</div>
+                
+                <div id="auth-error-msg" class="auth-error"></div>
+            </form>
+        </div>
+
+        <!-- App Principal (Oculto Inicialmente) -->
+        <div id="main-app" class="hidden" style="height: 100%; width: 100%; flex-direction: column;">
+            
+            <!-- Header -->
+        <header class="app-header">
+            <h1 id="page-title">Lembretes</h1>
+            <div class="header-actions">
+                <i class="ph ph-bell" style="cursor: pointer;"></i>
+                <button onclick="openConfigScreen()" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 32px;">
+                    <i class="ph ph-dots-three-vertical"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="app-content">
+            
+            <!-- Screen: Lembretes -->
+            <section id="screen-lembretes" class="screen active">
+                <div class="summary-cards">
+                    <div class="card stat-card">
+                        <span class="stat-value" id="pending-count">0</span>
+                        <span class="stat-label">Pendentes</span>
+                    </div>
+                    <div class="card stat-card">
+                        <span class="stat-value" id="completed-count">0</span>
+                        <span class="stat-label">Concluídos</span>
+                    </div>
+                </div>
+
+                <div class="section-title">Hoje</div>
+                <div class="task-list" id="reminders-list">
+                    <!-- Gerado via JS -->
+                </div>
+
+                <button class="fab-button" onclick="addReminderPrompt()">
+                    <i class="ph ph-plus"></i>
+                </button>
+            </section>
+
+            <!-- Screen: Água -->
+            <section id="screen-agua" class="screen">
+                <div class="water-container">
+                    <div class="water-progress-circle">
+                        <svg viewBox="0 0 100 100">
+                            <circle class="bg" cx="50" cy="50" r="45"></circle>
+                            <circle class="progress" cx="50" cy="50" r="45" id="water-progress-bar"></circle>
+                        </svg>
+                        <div class="water-text">
+                            <span class="water-amount" id="water-current">0</span>
+                            <div style="display: flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer; opacity: 0.8; transition: opacity 0.2s;" onclick="editWaterGoal()" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.8">
+                                <span class="water-unit" id="water-goal-display">/ 2000 ml</span>
+                                <i class="ph ph-pencil-simple" style="color: var(--text-muted); font-size: 14px;"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <p class="water-motivation">Mantenha-se hidratado!</p>
+
+                    <div class="water-actions" style="flex-direction: column; align-items: center; gap: 20px; width: 100%; max-width: 240px; margin: 0 auto;">
+                        <div style="position: relative; display: flex; align-items: center; justify-content: center; width: 100%; gap: 12px;">
+                            <div style="position: relative; flex: 1;">
+                                <input type="number" id="custom-water-amount" class="minimal-input" placeholder="0" autocomplete="off" />
+                                <span style="color: var(--text-muted); font-size: 14px; font-weight: 500; position: absolute; right: 12px; bottom: 12px;">ml</span>
+                            </div>
+                            <button class="minimal-add-btn" onclick="addCustomWater()">
+                                <i class="ph ph-plus"></i>
+                            </button>
+                        </div>
+                        <button class="btn-delete" onclick="resetWater()" style="font-size: 13px; display: flex; gap: 6px; align-items: center; color: var(--text-muted);">
+                            <i class="ph ph-arrow-counter-clockwise"></i> Recomeçar
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Screen: Cigarros -->
+            <section id="screen-cigarros" class="screen">
+                <div class="water-container">
+                    <div style="font-size: 80px; font-weight: 700; color: var(--accent-smoke); margin-bottom: 8px;" id="cigarettes-count">
+                        0
+                    </div>
+                    <p class="water-motivation">Cigarros fumados hoje</p>
+                    
+                    <button class="minimal-add-btn" onclick="addCigarette()" style="width: 80px; height: 80px; font-size: 40px; margin-top: 24px; margin-bottom: 24px; filter: drop-shadow(0 0 12px rgba(238, 139, 96, 0.4)); color: var(--accent-smoke); border-color: rgba(238, 139, 96, 0.3);">
+                        <i class="ph ph-cigarette"></i>
+                    </button>
+                    
+                    <div style="display: flex; gap: 24px;">
+                        <button class="btn-delete" onclick="undoCigarette()" style="font-size: 14px; gap: 6px;">
+                            <i class="ph ph-minus"></i> Desfazer
+                        </button>
+                        <button class="btn-delete" onclick="resetCigarettes()" style="font-size: 14px; gap: 6px;">
+                            <i class="ph ph-arrow-counter-clockwise"></i> Recomeçar
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Screen: Medicações -->
+            <section id="screen-medicacoes" class="screen">
+                <div class="section-title">Cronograma Diário</div>
+                <div class="med-timeline" id="meds-list">
+                    <!-- Gerado via JS -->
+                </div>
+                <button class="fab-button" onclick="addMedPrompt()">
+                    <i class="ph ph-pill"></i>
+                </button>
+            </section>
+
+            <!-- Screen: Configurações -->
+            <section id="screen-config" class="screen">
+                <div class="profile-section">
+                    <input type="file" id="avatar-upload" accept="image/*" style="display: none;" onchange="handleAvatarUpload(event)">
+                    <div class="avatar-large" style="position: relative; cursor: pointer; margin: 0 auto 16px auto;" onclick="document.getElementById('avatar-upload').click()">
+                        <div style="position: absolute; bottom: 0; right: 0; background: var(--surface-color); border: 2px solid var(--border-color); border-radius: 50%; padding: 6px; display: flex; align-items: center; justify-content: center;">
+                            <i class="ph ph-camera" style="font-size: 16px; color: var(--text-main);"></i>
+                        </div>
+                    </div>
+                    <div style="display: flex; align-items: center; justify-content: center; gap: 8px;">
+                        <h2 id="profile-name-display">Usuário Aluno</h2>
+                        <button onclick="editProfileName()" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 18px; display: flex; align-items: center;"><i class="ph ph-pencil-simple"></i></button>
+                    </div>
+                    <p>Plano Gratuito</p>
+                    <div style="display: flex; gap: 16px; margin-top: 16px; justify-content: center;">
+                        <div style="background: var(--surface-color); padding: 8px 16px; border-radius: var(--radius-lg); border: 1px solid var(--border-color); cursor: pointer; text-align: center; min-width: 80px;" onclick="editWeight()">
+                            <p style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">Peso</p>
+                            <span id="profile-weight-display" style="font-weight: 700; font-size: 16px;">-- kg</span>
+                        </div>
+                        <div style="background: var(--surface-color); padding: 8px 16px; border-radius: var(--radius-lg); border: 1px solid var(--border-color); cursor: pointer; text-align: center; min-width: 80px;" onclick="editHeight()">
+                            <p style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">Altura</p>
+                            <span id="profile-height-display" style="font-weight: 700; font-size: 16px;">-- m</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="settings-group">
+                    <h3>Conta</h3>
+                    <div class="setting-item" style="cursor: pointer;" onclick="promptUpdateEmail()">
+                        <div class="setting-info">
+                            <i class="ph ph-envelope"></i>
+                            <div>
+                                <span style="display: block;">Alterar E-mail</span>
+                                <span id="current-email-display" style="font-size: 12px; color: var(--text-muted);">--</span>
+                            </div>
+                        </div>
+                        <i class="ph ph-caret-right" style="color: var(--text-muted);"></i>
+                    </div>
+                    <div class="setting-item" style="cursor: pointer;" onclick="promptUpdatePassword()">
+                        <div class="setting-info">
+                            <i class="ph ph-lock-key"></i>
+                            <span>Alterar Senha</span>
+                        </div>
+                        <i class="ph ph-caret-right" style="color: var(--text-muted);"></i>
+                    </div>
+                </div>
+
+                <div class="settings-group">
+                    <h3>Geral</h3>
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <i class="ph ph-bell-ringing"></i>
+                            <span>Notificações Push</span>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="notif-toggle" onchange="toggleNotifications()">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div id="notif-test-btn" class="setting-item" onclick="testNotification()" style="cursor: pointer; display: none;">
+                        <div class="setting-info" style="color: var(--accent-primary);">
+                            <i class="ph ph-lightning"></i>
+                            <span>Testar Notificação Agora</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="settings-group">
+                    <h3>Rotina Diária</h3>
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <i class="ph ph-sun"></i>
+                            <span>Hora de Acordar</span>
+                        </div>
+                        <input type="time" id="routine-wake" onchange="updateRoutine()" style="background: transparent; color: var(--text-main); border: 1px solid var(--border-color); padding: 4px 8px; border-radius: 4px; outline: none; font-family: inherit;">
+                    </div>
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <i class="ph ph-moon"></i>
+                            <span>Hora de Dormir</span>
+                        </div>
+                        <input type="time" id="routine-sleep" onchange="updateRoutine()" style="background: transparent; color: var(--text-main); border: 1px solid var(--border-color); padding: 4px 8px; border-radius: 4px; outline: none; font-family: inherit;">
+                    </div>
+                    
+                    <div class="setting-item" onclick="resetAppData()" style="margin-top: 16px;">
+                        <div class="setting-info text-danger">
+                            <i class="ph ph-trash"></i>
+                            <span>Resetar Dados de Simulação</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="version-info">
+                    Vitalis App v1.0.0 (Simulação)
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Bottom Navigation -->
+        <nav class="bottom-nav">
+            <button class="nav-item active" data-target="lembretes">
+                <i class="ph ph-list-checks"></i>
+                <span>Lembretes</span>
+            </button>
+            <button class="nav-item" data-target="agua">
+                <i class="ph ph-drop"></i>
+                <span>Água</span>
+            </button>
+            <button class="nav-item" data-target="medicacoes">
+                <i class="ph ph-pill"></i>
+                <span>Medicações</span>
+            </button>
+            <button class="nav-item" data-target="cigarros">
+                <i class="ph ph-cigarette"></i>
+                <span>Cigarros</span>
+            </button>
+        </nav>
+
+        <!-- Modals -->
+        <div class="modal-overlay" id="reminder-modal">
+            <div class="modal-content">
+                <h3>Novo Lembrete</h3>
+                <input type="text" id="rm-text" placeholder="Qual o lembrete?" autocomplete="off" />
+                <input type="time" id="rm-time" />
+                <div class="modal-actions">
+                    <button class="btn-cancel" onclick="closeModal('reminder-modal')">Cancelar</button>
+                    <button class="btn-save" onclick="saveReminder()">Salvar</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-overlay" id="med-modal">
+            <div class="modal-content">
+                <h3>Nova Medicação</h3>
+                <input type="text" id="med-name" placeholder="Nome do Remédio" autocomplete="off" />
+                <input type="text" id="med-dose" placeholder="Ex: 500mg, 1 cp" autocomplete="off" />
+                <input type="time" id="med-time" />
+                <div class="modal-actions">
+                    <button class="btn-cancel" onclick="closeModal('med-modal')">Cancelar</button>
+                    <button class="btn-save" onclick="saveMed()">Salvar</button>
+                </div>
+            </div>
+        </div>
+
+        </div> <!-- END of main-app -->
+    </div>
+    
+    <script src="script.js"></script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('sw.js');
+        });
+      }
+    </script>
+</body>
+</html>
